@@ -37,6 +37,7 @@
 #define SHZ_X86_64  5     //!< Back-end for x86_64 architectures.
 #define SHZ_SPU     6     //!< Back-end for the Cell B/E SPU architecture.
 #define SHZ_WASM    8     //!< Back-end for WebAssembly.
+#define SHZ_SH2     9     //!< Back-end for the Sega Saturn's SH-2 on Janus: fixed point (shz_fixed.h).
 #define SHZ_SW      ~0    //!< Generic C-based software back-end.
 //! @}
 
@@ -45,7 +46,11 @@
     Determines the actual architecture we're building for.
 */
 #ifndef SHZ_TARGET
-#   if defined(__SH__) || defined(__sh__)
+    // The SH-2 first: GCC defines __sh__ for every SuperH, and the SH-2 has no FPU at all (the
+    // Saturn's two SH7604s), so nothing of the SH4 back-end runs on it.
+#   if defined(__SH2__)
+#       define SHZ_TARGET   SHZ_SH2
+#   elif defined(__SH__) || defined(__sh__)
 #       define SHZ_TARGET   SHZ_SH4
 #   elif defined(__powerpc__) || defined(__PPC__) || defined(_ARCH_PPC)
 #       define SHZ_TARGET    SHZ_PPC
@@ -73,6 +78,10 @@
 #       define SHZ_BACKEND SHZ_SH4  // Dreamcast builds use SH4 back-end ONLY in single-precision FPU mode.
 #   elif SHZ_TARGET == SHZ_SPU
 #       define SHZ_BACKEND SHZ_SPU
+#   elif SHZ_TARGET == SHZ_SH2
+        // The float API stays on the C back-end (libgcc's soft float, as SHZ_SW); the Saturn's
+        // own API is the fixed-point one, shz_fixed.h, over Janus's gamemath and the DIVU.
+#       define SHZ_BACKEND SHZ_SH2
 #   else
 #       define SHZ_BACKEND SHZ_SW   // Everything else uses SW C back-end right now.
 #   endif
@@ -95,8 +104,8 @@
 #ifndef SHZ_TLS_MODEL
 #   if SHZ_TARGET == SHZ_SH4
 #       define SHZ_TLS_MODEL    SHZ_TLS_IMPLICIT  // SH4 toolchain supports compiler-level TLS.
-#   elif SHZ_TARGET == SHZ_SPU || SHZ_TARGET == SHZ_PPC
-#       define SHZ_TLS_MODEL    SHZ_TLS_DISABLED  // SPU + PPC toolchains don't support TLS.
+#   elif SHZ_TARGET == SHZ_SPU || SHZ_TARGET == SHZ_PPC || SHZ_TARGET == SHZ_SH2
+#       define SHZ_TLS_MODEL    SHZ_TLS_DISABLED  // SPU + PPC toolchains don't support TLS; Janus has no threads.
 #   else
 #       define SHZ_TLS_MODEL    SHZ_TLS_PTHREAD   // SW target uses pthread-based TLS for compatibilty.
 #   endif
@@ -155,7 +164,7 @@
 #ifdef SHZ_GNUC
     //! Forces a function or type to be aligned by \p N bytes.
 #   define SHZ_ALIGNAS(N)              __attribute__((aligned((N))))
-#   if SHZ_TARGET == SHZ_SH4
+#   if SHZ_TARGET == SHZ_SH4 || SHZ_TARGET == SHZ_SH2
     //! The SH4 has no SIMD registers, so \p N bytes of scalars is just an array.
 #       define SHZ_SIMD(N)             [N/4]
 #   else

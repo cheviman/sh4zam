@@ -84,6 +84,12 @@ SHZ_FORCE_INLINE uint64_t PERF_CNTR2_STOP() {
 
 #endif
 
+// picolibc's <math.h> (the Saturn's C library, through Janus) defines isinff, isnanf and the rest as macros, which
+// <cmath> leaves defined; the variadic isinff below would expand as one. The test's isinff is its own function.
+#ifdef isinff
+#   undef isinff
+#endif
+
 namespace {
     inline uint64_t ns_gettime64(void) noexcept {
         return std::chrono::duration_cast<std::chrono::nanoseconds>(

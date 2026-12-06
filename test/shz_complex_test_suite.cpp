@@ -444,13 +444,13 @@ GBL_TEST_CASE(cprojf)
     {
         // Inf real: project to (inf, copysign(0, imag))
         shz::complex r2 = shz::cprojf({INFINITY, 2.0f});
-        GBL_TEST_VERIFY(isinf(r2.real) && r2.imag == 0.0f);
+        GBL_TEST_VERIFY(std::isinf(r2.real) && r2.imag == 0.0f);
     }
 
     {
         // Inf imag: project to (inf, copysign(0, imag))
         shz::complex r3 = shz::cprojf({1.0f, -INFINITY});
-        GBL_TEST_VERIFY(isinf(r3.real) && r3.imag == -0.0f);
+        GBL_TEST_VERIFY(std::isinf(r3.real) && r3.imag == -0.0f);
     }
 #else
     GBL_TEST_SKIP("Disabled with -ffast-math!");
